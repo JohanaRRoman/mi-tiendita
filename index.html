@@ -115,6 +115,21 @@ main.split.wide{grid-template-columns:minmax(0,1fr)}main.split.wide #vw{display:
 .lgcard h1{margin:0;font-size:1.4rem;color:var(--ac)}.lgcard .sub{color:var(--mut);font-size:.9rem}#lgmsg{min-height:1.2em;font-size:.9rem;color:var(--bad)}#lgmsg.ok{color:var(--mut)}
 .tgrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.tgrow .tgf{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;padding:10px}.tgrow .tgf .ic{margin:0}.tgrow .tgf.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
+<script>
+/* Aviso de errores por ntfy. Solo envía el lugar, el tipo de error y la línea: nunca datos de la tienda. */
+(function(){var vistos={},total=0;
+window.avisar=function(lugar,e,linea){try{
+ if(!navigator.onLine||total>=5)return;
+ var tipo=String((e&&(e.code||e.name))||'Error').replace(/[^\w\/.-]/g,'').slice(0,60);
+ var msg='Error en la tienda: '+lugar+' ('+tipo+(linea?', linea '+linea:'')+')';
+ if(vistos[msg])return;vistos[msg]=1;total++;
+ fetch('https://ntfy.sh/Mi-catalogo-2026Dic18',{method:'POST',body:msg}).catch(function(){});
+}catch(x){}};
+addEventListener('error',function(ev){if(ev.error)avisar('la pagina',ev.error,ev.lineno)});
+addEventListener('unhandledrejection',function(ev){avisar('una tarea',ev.reason)});
+if(location.hash==='#probar-aviso')avisar('prueba desde la tienda',{name:'Prueba'});
+})();
+</script>
 <script>window.fbReady=new Promise(function(r){window.__fbOk=r});if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
 </head>
 <body>
@@ -166,7 +181,7 @@ let urls={},blobCache={};const OWNER='tienda@mitiendita.app',CHUNK=600000;
 let editCli=null,pv=null,pdfWide=false,editCat=null,editCycle=null,catMsg='',note='',warn='',q='',catSel='',tab='clientas',selClient=null,toolsOpen=false,ingMode='hist',ingRef=new Date();
 
 const clean=v=>JSON.parse(JSON.stringify(v));
-async function persist(fn){try{await fn()}catch(e){console.error(e);warn='No pude guardar en la nube. Revisa tu internet e intenta de nuevo.';render()}}
+async function persist(fn){try{await fn()}catch(e){console.error(e);avisar('guardar en la nube',e);warn='No pude guardar en la nube. Revisa tu internet e intenta de nuevo.';render()}}
 async function save(col,id,v){D[col][id]=v;await persist(()=>FB.set(col,id,clean(v)))}
 async function drop(col,id){delete D[col][id];await persist(()=>FB.del(col,id))}
 /* Fotos y PDFs: se parten en trozos de texto y se guardan en Firestore (sin usar Cloud Storage) */
@@ -207,7 +222,7 @@ async function loadAll(){
     await Promise.all(COLS.map(async c=>{D[c]={};(await FB.list(c)).forEach(([id,v])=>{D[c][id]=v})}));
     warn='';
     await Promise.all(all('products').filter(p=>p.img).map(p=>loadUrl(p.img)));
-  }catch(e){console.error(e);warn='No pude leer los datos de la nube. Revisa tu internet y recarga la página.'}
+  }catch(e){console.error(e);avisar('leer los datos',e);warn='No pude leer los datos de la nube. Revisa tu internet y recarga la página.'}
 }
 async function init(){
   $('#lg').append(ic('bag'));$('#who').textContent='Panel de la dueña';
@@ -375,7 +390,7 @@ function viewClients(){
       prev,ea,
       h('button',{class:'gab',style:'color:var(--ok);border-color:var(--ok)',on:{click:async()=>{
         const a=pesoNum(amt);if(!a||a<=0){ea.textContent='Escribe el valor.';return}
-        let rec='';if(abBlob){try{rec=await putBlob(abBlob)}catch(e){ea.textContent='No pude guardar el recibo. Revisa tu internet e intenta de nuevo.';return}}
+        let rec='';if(abBlob){try{rec=await putBlob(abBlob)}catch(e){avisar('guardar un recibo',e);ea.textContent='No pude guardar el recibo. Revisa tu internet e intenta de nuevo.';return}}
         await save('payments',newId(),{cid,amount:a,note:'',wh:abWho,rec,ts:tsFrom(dta.value)});
         draft.adt='';draft.av='';abWho='';openForm='';clearPending();render();
       }}},'− Guardar abono'));
@@ -470,8 +485,8 @@ async function setLink(c,lid,patch){const cur=D.catalogs[c.id];if(!cur)return;aw
 async function addLink(c,label,url){const cur=D.catalogs[c.id];await save('catalogs',c.id,{...cur,links:[...linksOf(cur),{id:newId(),label:label||'',url,cycle:'',vig:'',pdf:''}]})}
 async function removeLink(c,l){if(!confirm('¿Quitar este catálogo de «'+c.name+'»?'))return;if(pv&&pv.lid===l.id)closePdf();await delBlob(l.pdf);const cur=D.catalogs[c.id];await save('catalogs',c.id,{...cur,links:cur.links.filter(x=>x.id!==l.id)});render()}
 async function removeBrand(c){if(!confirm('¿Quitar la marca «'+c.name+'» con todos sus catálogos?'))return;if(pv&&linksOf(c).some(l=>l.id===pv.lid))closePdf();for(const l of linksOf(c))await delBlob(l.pdf);await drop('catalogs',c.id);render()}
-function attachPdf(c,l){const i=document.createElement('input');i.type='file';i.accept='application/pdf';i.onchange=async()=>{const f=i.files[0];if(!f)return;catMsg='Guardando PDF…';render();try{if(pv&&pv.lid===l.id)closePdf();const bid=await putBlob(f);await delBlob(l.pdf);await setLink(c,l.id,{pdf:bid});catMsg=''}catch(e){catMsg='No pude guardar el PDF. Revisa tu internet e intenta de nuevo.'}render()};i.click()}
-async function openPdfTab(l){const w=window.open('','_blank');try{const b=await getBlob(l.pdf);if(!b)throw new Error('sin pdf');const u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));if(w)w.location.href=u;else window.open(u,'_blank')}catch(e){if(w)w.close();catMsg='No encontré el PDF guardado. Vuelve a adjuntarlo.';render()}}
+function attachPdf(c,l){const i=document.createElement('input');i.type='file';i.accept='application/pdf';i.onchange=async()=>{const f=i.files[0];if(!f)return;catMsg='Guardando PDF…';render();try{if(pv&&pv.lid===l.id)closePdf();const bid=await putBlob(f);await delBlob(l.pdf);await setLink(c,l.id,{pdf:bid});catMsg=''}catch(e){avisar('guardar un PDF',e);catMsg='No pude guardar el PDF. Revisa tu internet e intenta de nuevo.'}render()};i.click()}
+async function openPdfTab(l){const w=window.open('','_blank');try{const b=await getBlob(l.pdf);if(!b)throw new Error('sin pdf');const u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));if(w)w.location.href=u;else window.open(u,'_blank')}catch(e){avisar('abrir un PDF',e);if(w)w.close();catMsg='No encontré el PDF guardado. Vuelve a adjuntarlo.';render()}}
 function closePdf(){if(!pv)return;URL.revokeObjectURL(pv.url);pv=null;pdfWide=false;$('#pdfv').replaceChildren();render()}
 async function openPdf(c,l){
   if(pv&&pv.lid===l.id){closePdf();return}
@@ -487,7 +502,7 @@ async function openPdf(c,l){
       h('iframe',{src:url+'#navpanes=0&view=FitH',title:'PDF del catálogo'}));
     render();
     if(window.matchMedia('(min-width:901px)').matches)requestAnimationFrame(()=>{const r=$('#pdfv').getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+r.top-82),behavior:'smooth'})});
-  }catch(e){catMsg='No encontré el PDF guardado. Vuelve a adjuntarlo.';render()}
+  }catch(e){avisar('abrir un PDF',e);catMsg='No encontré el PDF guardado. Vuelve a adjuntarlo.';render()}
 }
 function genCover(c){const col=catColor(c.name||'x'),n=linksOf(c).length;return h('div',{style:'width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;color:#fff;background:linear-gradient(160deg,'+col+',#0b2f3a)'},ic('book'),h('b',{style:'font-size:1.8rem;line-height:1.1;text-transform:capitalize'},c.name||'Catálogo'),h('div',{style:'opacity:.85;font-size:.85rem'},n+(n===1?' catálogo':' catálogos')))}
 function viewCatalogs(){
@@ -545,7 +560,7 @@ async function exportAll(){
     for(const id of ids){const b=await getBlob(id);if(b)out.blobs[id]=await toDataURL(b)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='mi-tienda-copia-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();
     note='Copia descargada. Guárdala en un lugar seguro (por ejemplo, tu correo o Drive).';
-  }catch(e){note='No pude crear la copia de seguridad.'}
+  }catch(e){avisar('crear la copia',e);note='No pude crear la copia de seguridad.'}
   render();
 }
 async function importAll(file){
@@ -563,7 +578,7 @@ async function importAll(file){
     for(const [id,u] of bl){await putBlob(fromDataURL(u),id);k++;note='Restaurando archivos… '+k+' de '+bl.length;render()}
     await Promise.all(all('products').filter(p=>p.img).map(p=>loadUrl(p.img)));
     selClient=null;resetDraft();note='Copia restaurada.';
-  }catch(e){console.error(e);note='La restauración se interrumpió. Revisa tu internet y vuelve a intentarlo con la misma copia.'}
+  }catch(e){console.error(e);avisar('restaurar la copia',e);note='La restauración se interrumpió. Revisa tu internet y vuelve a intentarlo con la misma copia.'}
   render();
 }
 function backupBox(){
