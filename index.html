@@ -116,14 +116,14 @@ main.split.wide{grid-template-columns:minmax(0,1fr)}main.split.wide #vw{display:
 .tgrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.tgrow .tgf{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;padding:10px}.tgrow .tgf .ic{margin:0}.tgrow .tgf.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 <script>
-/* Aviso de errores por ntfy. Solo envía el lugar, el tipo de error y la línea: nunca datos de la tienda. */
+/* Aviso de errores al correo (Apps Script). Solo envía el lugar, el tipo de error y la línea: nunca datos de la tienda. */
 (function(){var vistos={},total=0;
 window.avisar=function(lugar,e,linea){try{
  if(!navigator.onLine||total>=5)return;
  var tipo=String((e&&(e.code||e.name))||'Error').replace(/[^\w\/.-]/g,'').slice(0,60);
  var msg='Error en la tienda: '+lugar+' ('+tipo+(linea?', linea '+linea:'')+')';
  if(vistos[msg])return;vistos[msg]=1;total++;
- fetch('https://ntfy.sh/Mi-catalogo-2026Dic18',{method:'POST',body:msg}).catch(function(){});
+ fetch('https://script.google.com/macros/s/AKfycbwneMbeX1j8aFaHDa7PD9487H86DycVTH5dw-4r3o1jLh0PKFHBFOaJXu_ipO2_IcbLuA/exec',{method:'POST',mode:'no-cors',credentials:'omit',body:msg}).catch(function(){});
 }catch(x){}};
 addEventListener('error',function(ev){if(ev.error)avisar('la pagina',ev.error,ev.lineno)});
 addEventListener('unhandledrejection',function(ev){avisar('una tarea',ev.reason)});
