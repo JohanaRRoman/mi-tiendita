@@ -109,7 +109,7 @@ main.split.wide{grid-template-columns:minmax(0,1fr)}main.split.wide #vw{display:
 .hx .r{text-align:right}.hx .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .hx.hh{margin-top:6px;font-size:.75rem;color:var(--mut);border-bottom:1px solid var(--bd);padding-bottom:6px}.hx.hr{cursor:pointer}.hx.hr:hover{background:rgba(14,138,160,.05)}
 @media(max-width:700px){.hx{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.hx.hh{display:none}.hx>:nth-child(2){order:3;color:var(--mut);font-size:.8rem}.hx>:nth-child(3){order:2;grid-column:1}.hx>:nth-child(4){grid-row:1;grid-column:2}.hx>:nth-child(1){order:1;color:var(--mut);font-size:.8rem}}
-.tb{display:flex;gap:6px}.tb button{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4);padding:8px 12px}
+.tb{display:flex;gap:6px}.tb[hidden]{display:none}.tb button{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4);padding:8px 12px}
 .lgov{position:fixed;inset:0;z-index:100;background:var(--hd);display:flex;align-items:center;justify-content:center;padding:20px}
 .lgcard{background:#fff;border-radius:22px;padding:26px 22px;width:100%;max-width:360px;display:grid;gap:12px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .lgcard h1{margin:0;font-size:1.4rem;color:var(--ac)}.lgcard .sub{color:var(--mut);font-size:.9rem}#lgmsg{min-height:1.2em;font-size:.9rem;color:var(--bad)}#lgmsg.ok{color:var(--mut)}
@@ -119,7 +119,7 @@ main.split.wide{grid-template-columns:minmax(0,1fr)}main.split.wide #vw{display:
 </head>
 <body>
 <div class="lgov" id="login"><div class="lgcard"><h1>Mis Catálogos</h1><div class="sub">Escribe tu código de acceso</div><div id="lgbox" style="display:grid;gap:10px"><input id="lgcode" type="password" placeholder="Código de acceso" autocomplete="current-password"><button id="lgbtn" class="pri">Entrar</button></div><div id="lgmsg" class="ok">Conectando…</div></div></div>
-<div class="top"><div class="logo"><span id="lg"></span><div>Mis Catálogos<small id="who"></small></div></div><div class="search"><input id="q" type="search" placeholder="¿Qué producto buscas?"></div><div class="tb"><button id="bref" title="Traer los datos más recientes">↻</button><button id="bcopy" title="Copia de seguridad">Copia</button><button id="bout">Salir</button></div></div>
+<div class="top"><div class="logo"><span id="lg"></span><div>Mis Catálogos<small id="who"></small></div></div><div class="search"><input id="q" type="search" placeholder="¿Qué producto buscas?"></div><div class="tb" hidden><button id="bref" title="Traer los datos más recientes">↻</button><button id="bcopy" title="Copia de seguridad">Copia</button><button id="bout">Salir</button></div></div>
 <div class="promo" id="promo"></div>
 <nav class="strip" id="nav"></nav>
 <main id="main"><div id="vw"><div class="msg">Cargando…</div></div><aside class="pdfv" id="pdfv" hidden></aside></main>
@@ -207,7 +207,7 @@ async function loadAll(){
     await Promise.all(COLS.map(async c=>{D[c]={};(await FB.list(c)).forEach(([id,v])=>{D[c][id]=v})}));
     warn='';
     await Promise.all(all('products').filter(p=>p.img).map(p=>loadUrl(p.img)));
-  }catch(e){console.error(e);warn='No pude leer los datos de la nube. Revisa tu internet y pulsa ↻.'}
+  }catch(e){console.error(e);warn='No pude leer los datos de la nube. Revisa tu internet y recarga la página.'}
 }
 async function init(){
   $('#lg').append(ic('bag'));$('#who').textContent='Panel de la dueña';
